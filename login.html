@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARDI | تسجيل الدخول</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/login.css">
+<link rel="icon" href="assets/WhatsApp%20Image%202026-10-13%20at%2012.28.49.jpeg">
+</head>
+<body>
+  <section class="hero">
+    <img src="assets/ardi-logo-white.png?v=2" alt="أرضي Ardi">
+    <h1>أرضي ARDI</h1>
+    <p>منصة تحليل الأراضي ورصد عمليات البيع والتسريب بالذكاء الاصطناعي.</p>
+    <ul>
+      <li>تنبيهات ذكية للمعاملات المشبوهة</li>
+      <li>تحقيق وتدقيق كامل لكل العمليات</li>
+      <li>تقارير إحصائية للجهات المختصة</li>
+    </ul>
+  </section>
+  <section class="side">
+    <form class="card" id="form" autocomplete="off">
+      <span class="lock">🔒 وصول مصرّح فقط</span>
+      <h2>تسجيل الدخول</h2>
+      <p class="sub">هذا النظام مخصص للجهات المختصة بالأراضي</p>
+      <label for="user">اسم المستخدم</label>
+      <div class="in"><input id="user" required placeholder="اسم المستخدم"></div>
+      <label for="pass">كلمة المرور</label>
+      <div class="in"><input id="pass" type="password" required placeholder="••••••••"><button type="button" id="eye" aria-label="إظهار">👁</button></div>
+      <div class="err" id="err"></div>
+      <button class="go" type="submit">دخول</button>
+      <p class="note">كل عمليات الدخول مسجّلة ومراقبة</p>
+    </form>
+  </section>
+  <script src="js/auth.js"></script>
+  <script src="js/login.js"></script>
+<script src="js/center.js"></script>
+</body>
+</html>
