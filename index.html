@@ -34,8 +34,8 @@
   <aside class="sidebar">
     <div class="brand">
       <img src="assets/ardi-logo-white.png?v=2" alt="أرضي Ardi">
-      <p id="brandTag">نظام تحليل الأراضي</p>
-      <span class="secure">🔒 وصول مصرّح للجهات المختصة</span>
+      <p id="brandTag">نظام مراقبة معاملات الأراضي</p>
+      <span class="secure">🔒 وضع العرض التجريبي</span>
     </div>
 
     <button type="button" class="menu-arrow" id="menuUp" aria-label="للأعلى"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
@@ -49,7 +49,7 @@
       <a href="#" data-view="parcels" data-title="قطع الأراضي"><svg><use href="#i-land"/></svg>قطع الأراضي</a>
       <a href="#" data-view="owners" data-title="المالكون"><svg><use href="#i-owner"/></svg>المالكون</a>
       <a href="#" data-view="transactions" data-title="المعاملات"><svg><use href="#i-tx"/></svg>المعاملات</a>
-      <a href="#" data-view="leaks" data-title="قضايا التسريب"><svg><use href="#i-leak"/></svg>قضايا التسريب<span class="badge">12</span></a>
+      <a href="#" data-view="leaks" data-title="الحالات المحددة للمراجعة"><svg><use href="#i-leak"/></svg>الحالات المحددة للمراجعة<span class="badge">12</span></a>
 
       <div class="group">التحليل</div>
       <a href="#" data-view="reports" data-title="التقارير الإحصائية"><svg><use href="#i-report"/></svg>التقارير الإحصائية</a>
@@ -66,7 +66,7 @@
 
     <div class="user-chip">
       <div class="dot" id="uInit">م</div>
-      <div><b id="uName">مدير النظام</b><small>جهة مختصة</small></div>
+      <div><b id="uName">مدير النظام</b><small>حساب تجريبي</small></div>
       <button id="logout" title="تسجيل الخروج"><svg viewBox="0 0 24 24"><use href="#i-out"/></svg></button>
     </div>
   </aside>
@@ -83,24 +83,25 @@
       <div style="position:relative">
         <button class="bell" id="bell" aria-label="الإشعارات"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 3 7 3 7H3s3-1 3-7M10 20a2 2 0 0 0 4 0"/></svg></button>
         <div class="notes" id="notes">
-          <div data-go="ai"><b>⚠ تنبيه AI: خطورة 94%</b>نمط بيع متكرر في الخليل</div>
-          <div data-go="owners"><b>🔎 مالك تحت المراقبة</b>مؤسسة الأفق: 4 معاملات خلال 30 يوماً</div>
+          <div data-go="ai"><b>⚠ تنبيه AI: درجة شذوذ 94/100</b>نمط بيع متكرر في الخليل</div>
+          <div data-go="owners"><b>🔎 طرف مدرج للمراجعة</b>مؤسسة الأفق: 4 معاملات خلال 30 يوماً</div>
           <div data-go="transactions"><b>🏷 فرق سعر</b>عقد بيرزيت أقل من التقدير الرسمي</div>
-          <div data-go="leaks"><b>⚖ قضية أمام النيابة</b>تجزئة غير مرخّصة في حلحول</div>
-          <div data-go="reports"><b>📄 تقرير جاهز</b>التقرير الشهري لعمليات التسريب</div>
+          <div data-go="leaks"><b>⚖ قضية محالة للمراجعة القانونية</b>مثال لمراجعة مستندات في حلحول</div>
+          <div data-go="reports"><b>📄 تقرير جاهز</b>التقرير الشهري لالحالات المحددة للمراجعة</div>
         </div>
       </div>
     </header>
+    <div class="demo-notice" role="note"><b>ARDI — نموذج تصميمي</b> · بيانات اصطناعية للعرض فقط؛ الدرجات ليست احتمالات احتيال أو نتائج تدريب. أمثلة العرض تشمل عدة محافظات؛ نطاق التجربة المقترح: طولكرم، A وB.</div>
 
     <!-- لوحة التحكم -->
     <div class="view show" id="v-dashboard">
       <section class="overview fade">
         <h2>نظرة عامة</h2>
         <div class="stats">
-          <div class="stat"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-land"/></svg></div><div><b data-k="sales" data-n="143">0</b><span>عمليات البيع</span></div></div>
-          <div class="stat"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-leak"/></svg></div><div><b data-k="sus" data-n="31">0</b><span>حالات مشبوهة</span></div></div>
-          <div class="stat"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-tx"/></svg></div><div><b data-k="leak" data-n="12">0</b><span>عمليات تسريب</span></div></div>
-          <div class="stat warn"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-owner"/></svg></div><div><b data-k="watch" data-n="89">0</b><span>مالكون تحت المراقبة</span></div></div>
+          <div class="stat"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-land"/></svg></div><div><b data-k="sales" data-n="143">0</b><span>المعاملات الكلية</span></div></div>
+          <div class="stat"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-leak"/></svg></div><div><b data-k="sus" data-n="31">0</b><span>معاملات محددة للمراجعة</span></div></div>
+          <div class="stat"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-tx"/></svg></div><div><b data-k="leak" data-n="12">0</b><span>ملفات مراجعة</span></div></div>
+          <div class="stat warn"><div class="ic"><svg viewBox="0 0 24 24"><use href="#i-owner"/></svg></div><div><b data-k="watch" data-n="89">0</b><span>أطراف مدرجة للمراجعة</span></div></div>
         </div>
       </section>
 
@@ -108,17 +109,17 @@
         <div class="box users fade" style="animation-delay:.1s">
           <h3>عدد المستخدمين</h3>
           <div class="ic"><svg viewBox="0 0 24 24"><use href="#i-users"/></svg></div>
-          <b><span data-n="583" style="font-size:inherit;color:inherit">0</span>K</b>
-          <span>إجمالي المستخدمين</span><br>
-          <span class="up">▲ 12% هذا الشهر</span>
+          <b><span data-k="users" data-n="0" style="font-size:inherit;color:inherit">0</span></b>
+          <span>المستخدمون في العرض</span><br>
+          <span class="up">حسابات توضيحية</span>
         </div>
         <div class="box pie fade" style="animation-delay:.2s">
           <h3>توزيع المعاملات</h3>
           <div class="pie-wrap">
-            <div class="pie-c"><svg viewBox="0 0 100 100" id="donut"></svg><div class="mid"><div id="mid">78%<small>عادية</small></div></div></div>
+            <div class="pie-c"><svg viewBox="0 0 100 100" id="donut"></svg><div class="mid"><div id="mid">78%<small>غير محددة للمراجعة</small></div></div></div>
             <div class="legend" id="legend">
-              <div><i style="background:var(--accent2)"></i>عمليات مشبوهة (31)</div>
-              <div><i style="background:var(--accent)"></i>عمليات عادية (112)</div>
+              <div><i style="background:var(--accent2)"></i>معاملات محددة للمراجعة (31)</div>
+              <div><i style="background:var(--accent)"></i>عمليات غير محددة للمراجعة (112)</div>
             </div>
           </div>
         </div>
@@ -127,26 +128,26 @@
           <div class="rows" id="rows"></div>
         </div>
         <div class="box trend fade" style="animation-delay:.4s">
-          <div class="th"><h3>عمليات البيع مقابل الحالات المشبوهة</h3><span>آخر 6 أشهر</span></div>
+          <div class="th"><h3>المعاملات الكلية مقابل المحددة للمراجعة</h3><span>آخر 6 أشهر</span></div>
           <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
-          <div class="chart-legend"><span><i style="background:var(--sales)"></i>عمليات البيع</span><span><i style="background:var(--susp)"></i>حالات مشبوهة</span></div>
+          <div class="chart-legend"><span><i style="background:var(--sales)"></i>المعاملات الكلية</span><span><i style="background:var(--susp)"></i>معاملات محددة للمراجعة</span></div>
         </div>
       </section>
     </div>
 
     <!-- تنبيهات AI -->
     <div class="view" id="v-ai">
-      <div class="view-head"><h2>تنبيهات الذكاء الاصطناعي</h2><p>معاملات رصدها النموذج وتحتاج مراجعة، مرتبة حسب نسبة الخطورة.</p></div>
+      <div class="view-head"><h2>تنبيهات الذكاء الاصطناعي</h2><p>أمثلة لتنبيهات مقترحة؛ أولويات العرض وحدودها توضيحية وتُضبط بالتحقق التجريبي لاحقاً.</p></div>
       <div class="alerts" id="alerts"></div>
     </div>
 
     <!-- التحقيق -->
     <div class="view" id="v-invest">
-      <div class="view-head"><div><h2>التحقيق</h2><p>ملفات المعاملات المشبوهة: الأطراف، المستندات، ومسار كل قضية.</p></div></div>
+      <div class="view-head"><div><h2>التحقيق</h2><p>ملفات المعاملات المحددة للمراجعة: الأطراف، المستندات، ومسار كل قضية.</p></div></div>
       <div class="stats gap" id="investStats"></div>
       <div class="toolbar">
         <select id="investStatus"><option value="">كل الحالات</option><option value="open">مفتوح</option><option value="review">قيد المراجعة</option><option value="closed">مغلق</option></select>
-        <select id="investRisk"><option value="">كل درجات الخطورة</option><option value="high">عالية</option><option value="mid">متوسطة</option><option value="low">منخفضة</option></select>
+        <select id="investRisk"><option value="">كل أولويات المراجعة</option><option value="critical">حرجة</option><option value="high">عالية</option><option value="mid">متوسطة</option><option value="low">منخفضة</option></select>
       </div>
       <div id="investList"></div>
     </div>
@@ -161,10 +162,10 @@
 
     <!-- المالكون -->
     <div class="view" id="v-owners">
-      <div class="view-head"><div><h2>المالكون</h2><p>ملفات بارزة من قائمة المراقبة، مع معاملاتهم وقطعهم.</p></div></div>
+      <div class="view-head"><div><h2>المالكون</h2><p>ملفات بارزة من قائمة المراجعة، مع معاملاتهم وقطعهم.</p></div></div>
       <div class="stats gap" id="ownerStats"></div>
       <div class="toolbar">
-        <select id="ownerWatch"><option value="">كل الملفات</option><option value="yes">تحت المراقبة</option><option value="no">غير مراقب</option></select>
+        <select id="ownerWatch"><option value="">كل الملفات</option><option value="yes">مدرج للمراجعة</option><option value="no">غير مدرج للمراجعة</option></select>
       </div>
       <div id="ownerList"></div>
     </div>
@@ -175,22 +176,22 @@
       <div class="stats gap" id="txStats"></div>
       <div class="toolbar">
         <select id="txType"><option value="">كل الأنواع</option><option>بيع</option><option>تحويل</option></select>
-        <select id="txStatus"><option value="">كل حالات التدقيق</option><option value="normal">عادية</option><option value="suspicious">مشبوهة</option><option value="review">قيد التدقيق</option></select>
+        <select id="txStatus"><option value="">كل حالات التدقيق</option><option value="normal">غير محددة للمراجعة</option><option value="suspicious">محددة للمراجعة</option><option value="review">قيد التدقيق</option></select>
       </div>
       <div id="txList"></div>
     </div>
 
-    <!-- قضايا التسريب -->
+    <!-- الحالات المحددة للمراجعة -->
     <div class="view" id="v-leaks">
-      <div class="view-head"><div><h2>قضايا التسريب</h2><p>الموقف القانوني لكل قضية، من التحقيق حتى الحكم.</p></div></div>
+      <div class="view-head"><div><h2>الحالات المحددة للمراجعة</h2><p>ملفات مراجعة بشرية مقترحة، مع حالة المتابعة؛ لا تثبت تسريب الأراضي أو مخالفة قانونية.</p></div></div>
       <div class="stats gap" id="leakStats"></div>
       <div class="toolbar">
         <select id="leakStatus">
           <option value="">كل الحالات</option>
-          <option value="investigation">قيد التحقيق</option>
-          <option value="prosecution">أمام النيابة</option>
-          <option value="court">منظورة قضائياً</option>
-          <option value="ruled">محكومة</option>
+          <option value="investigation">قيد المراجعة</option>
+          <option value="prosecution">محالة للمراجعة القانونية</option>
+          <option value="court">بانتظار مراجعة مختصة</option>
+          <option value="ruled">مراجعة مكتملة</option>
           <option value="closed">مغلقة</option>
         </select>
       </div>
@@ -210,9 +211,9 @@
         </select>
         <select id="repType">
           <option value="sales">كل المعاملات</option>
-          <option value="sus">الحالات المشبوهة</option>
-          <option value="leaks">قضايا التسريب</option>
-          <option value="watch">تحت المراقبة</option>
+          <option value="sus">المعاملات المحددة للمراجعة</option>
+          <option value="leaks">الحالات المحددة للمراجعة</option>
+          <option value="watch">مدرج للمراجعة</option>
         </select>
         <button type="button" class="btn" data-act="report">عرض التقرير</button>
         <button type="button" class="btn ghost" data-act="csv">تصدير Excel</button>
@@ -249,22 +250,22 @@
 
     <!-- مصادر البيانات -->
     <div class="view" id="v-sources">
-      <div class="view-head"><div><h2>مصادر البيانات</h2><p>السجلات الرسمية والملفات والواجهات، مع حالة الربط وآخر مزامنة.</p></div></div>
+      <div class="view-head"><div><h2>مصادر البيانات</h2><p>مصادر مقترحة وحالات ربط توضيحية؛ لا توجد اتصالات فعلية بالسجلات الرسمية.</p></div></div>
       <div class="stats gap" id="sourceStats"></div>
       <div id="sourceList"></div>
     </div>
 
     <!-- النماذج -->
     <div class="view" id="v-models">
-      <div class="view-head"><div><h2>نماذج الذكاء الاصطناعي</h2><p>نسخ كشف الاشتباه، دقتها، وإعادة التدريب أو الإيقاف.</p></div></div>
+      <div class="view-head"><div><h2>نماذج الذكاء الاصطناعي</h2><p>الخوارزميات المقترحة وخطة التقييم. لم يبدأ التدريب الفعلي بعد.</p></div></div>
       <div class="stats gap" id="modelStats"></div>
-      <div id="modelList"></div>
+      <div id="modelList"></div><div class="box" style="margin-top:16px"><h3>خطة التقييم المقترحة</h3><p>Average Precision (AP) هو المقياس الأساسي، مع Precision وRecall وF1 وتحليل السيناريوهات وعبء المراجعة. التقسيم الزمني: 70% تدريب، 15% تحقق، 15% اختبار. النتائج غير متاحة بعد.</p></div>
     </div>
 
     <!-- التدقيق -->
     <div class="view" id="v-audit">
-      <div class="view-head"><div><h2>السجلات والتدقيق</h2><p>كل دخول وتعديل وإجراء. السجل للعرض فقط ولا يُحذف.</p></div></div>
-      <div class="banner">السجل غير قابل للتعديل أو الحذف. الإجراءات الجديدة في هذه الجلسة تُضاف أعلاه.</div>
+      <div class="view-head"><div><h2>السجلات والتدقيق</h2><p>سجل توضيحي للإجراءات داخل النموذج التصميمي.</p></div></div>
+      <div class="banner">السجل تجريبي داخل المتصفح، وليس سجل تدقيق أمني دائمًا.</div>
       <div class="stats gap" id="auditStats"></div>
       <div class="toolbar"><select id="auditType"><option value="">كل الإجراءات</option></select></div>
       <div id="auditList"></div>
@@ -276,7 +277,7 @@
       <div class="set-grid">
         <div class="box">
           <h3>عام</h3>
-          <label class="field"><b>اسم الجهة في الشريط</b><input id="setName" value="نظام تحليل الأراضي" maxlength="40"></label>
+          <label class="field"><b>عنوان النظام في الشريط</b><input id="setName" value="نظام مراقبة معاملات الأراضي" maxlength="40"></label>
           <label class="field"><b>اللغة</b><input value="العربية" disabled></label>
           <label class="field"><b>المنطقة الزمنية</b><input value="فلسطين · توقيت القدس" disabled></label>
         </div>
@@ -290,7 +291,7 @@
         <div class="box">
           <h3>الإشعارات</h3>
           <label class="sw">تنبيهات الذكاء الاصطناعي<input id="setNai" type="checkbox" checked></label>
-          <label class="sw">قضايا التسريب<input id="setNleak" type="checkbox" checked></label>
+          <label class="sw">الحالات المحددة للمراجعة<input id="setNleak" type="checkbox" checked></label>
           <label class="sw">جاهزية التقارير<input id="setNrep" type="checkbox" checked></label>
         </div>
       </div>

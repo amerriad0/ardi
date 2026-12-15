@@ -5,18 +5,18 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = n => Number(n).toLocaleString('en-US') + ' د.أ';
   const INVEST = {open:['مفتوح','info'], review:['قيد المراجعة','warn'], closed:['مغلق','ok']};
-  const TX = {normal:['عادية','ok'], suspicious:['مشبوهة','bad'], review:['قيد التدقيق','warn']};
-  const LEAK = {investigation:['قيد التحقيق','warn'], prosecution:['أمام النيابة','info'], court:['منظورة قضائياً','info'], ruled:['محكومة','bad'], closed:['مغلقة','ok']};
+  const TX = {normal:['غير محددة للمراجعة','ok'], suspicious:['محددة للمراجعة','bad'], review:['قيد التدقيق','warn']};
+  const LEAK = {investigation:['قيد المراجعة','warn'], prosecution:['محالة للمراجعة القانونية','info'], court:['بانتظار مراجعة مختصة','info'], ruled:['مراجعة مكتملة','bad'], closed:['مغلقة','ok']};
   const USER = {active:['نشط','ok'], suspended:['موقوف','bad']};
-  const SRC = {ok:['متصل','ok'], warn:['متقطع','warn'], bad:['خطأ','bad']};
-  const MODEL = {active:['نشط','ok'], beta:['تجريبي','warn'], off:['متوقف','bad']};
+  const SRC = {ok:['متاح في المحاكاة','ok'], warn:['متقطع في المحاكاة','warn'], bad:['غير متاح في المحاكاة','bad']};
+  const MODEL = {active:['مفعّل للعرض','ok'], beta:['مقترح','warn'], off:['متوقف للعرض','bad']};
   const WIDGETS = [
     {id:'kpis', name:'مؤشرات النظرة العامة', wide:true},
     {id:'dist', name:'توزيع المعاملات', wide:false},
     {id:'govs', name:'أعلى المحافظات', wide:false},
-    {id:'trend', name:'اتجاه البيع والاشتباه', wide:true},
+    {id:'trend', name:'اتجاه المعاملات المحددة للمراجعة', wide:true},
     {id:'alerts', name:'أحدث تنبيهات AI', wide:false},
-    {id:'leaks', name:'قضايا التسريب حسب الحالة', wide:false}
+    {id:'leaks', name:'الحالات المحددة للمراجعة حسب الحالة', wide:false}
   ];
   const VIEW_OF = {invest:'invest', parcel:'parcels', owner:'owners', tx:'transactions', leak:'leaks', user:'users', source:'sources', model:'models'};
 
@@ -34,8 +34,8 @@
     return `<span class="pill ${row[1]}">${esc(row[0])}</span>`;
   };
   const hit = (...parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
-  const riskPill = score => score >= 85 ? '<span class="pill bad">عالية</span>' : score >= 70 ? '<span class="pill warn">متوسطة</span>' : '<span class="pill ok">منخفضة</span>';
-  const riskKey = score => score >= 85 ? 'high' : score >= 70 ? 'mid' : 'low';
+  const riskPill = score => score == null ? '<span class="pill info">غير محسوبة</span>' : score >= 90 ? '<span class="pill bad">حرجة</span>' : score >= 80 ? '<span class="pill bad">عالية</span>' : score >= 70 ? '<span class="pill warn">متوسطة</span>' : '<span class="pill ok">منخفضة</span>';
+  const riskKey = score => score == null ? 'none' : score >= 90 ? 'critical' : score >= 80 ? 'high' : score >= 70 ? 'mid' : 'low';
 
   function toast(msg) {
     const el = $('toast');
@@ -80,13 +80,13 @@
       [D.investigations.filter(i => i.status === 'open').length, 'ملفات مفتوحة', 'i-invest'],
       [D.investigations.filter(i => i.status === 'review').length, 'قيد المراجعة', 'i-audit'],
       [D.investigations.filter(i => i.status === 'closed').length, 'مغلقة', 'i-tx'],
-      [D.investigations.filter(i => i.score >= 85).length, 'خطورة عالية', 'i-leak', true]
+      [D.investigations.filter(i => i.score >= 80).length, 'أولوية عالية أو حرجة', 'i-leak', true]
     ]);
     $('investList').innerHTML = meta(rows.length, 'ملف') + table(
-      ['الملف','القضية','المحافظة','الخطورة','الحالة','فُتح في'],
+      ['الملف','القضية','المحافظة','درجة الشذوذ','الحالة','فُتح في'],
       rows.map(i => `<tr data-open="invest" data-id="${esc(i.id)}">
         <td><b>${esc(i.id)}</b></td><td>${esc(i.title)}</td><td>${esc(i.gov)}</td>
-        <td>${i.score}% ${riskPill(i.score)}</td><td>${pill(INVEST, i.status)}</td><td>${esc(i.opened)}</td></tr>`).join(''));
+        <td>${i.score == null ? "—" : i.score + "/100"} ${riskPill(i.score)}</td><td>${pill(INVEST, i.status)}</td><td>${esc(i.opened)}</td></tr>`).join(''));
   }
 
   function renderParcels() {
@@ -96,14 +96,14 @@
     $('parcelStats').innerHTML = stats([
       [D.parcels.length, 'قطع في سجل المراجعة', 'i-land'],
       [area.toFixed(1), 'مجموع المساحة (دونم)', 'i-report'],
-      [D.parcels.filter(p => p.watched).length, 'قطع تحت المراقبة', 'i-leak', true],
+      [D.parcels.filter(p => p.watched).length, 'قطع مدرجة للمراجعة', 'i-leak', true],
       [D.totals.parcels.toLocaleString('en-US'), 'إجمالي قيود السجل', 'i-db']
     ]);
     $('parcelList').innerHTML = meta(rows.length, 'قطعة') + table(
-      ['القطعة','الموقع','الحوض','المساحة','المالك','المراقبة'],
+      ['القطعة','الموقع','الحوض','المساحة','المالك','قائمة المراجعة'],
       rows.map(p => `<tr data-open="parcel" data-id="${esc(p.id)}">
         <td><b>${esc(p.id)}</b></td><td>${esc(p.gov)} · ${esc(p.loc)}</td><td>${esc(p.basin)} · ${esc(p.plot)}</td>
-        <td>${p.area} دونم</td><td>${esc(p.owner)}</td><td>${p.watched ? pill({1:['تحت المراقبة','warn']}, 1) : pill({1:['عادية','ok']}, 1)}</td></tr>`).join(''));
+        <td>${p.area} دونم</td><td>${esc(p.owner)}</td><td>${p.watched ? pill({1:['مدرج للمراجعة','warn']}, 1) : pill({1:['غير محددة للمراجعة','ok']}, 1)}</td></tr>`).join(''));
   }
 
   function renderOwners() {
@@ -111,16 +111,16 @@
     const rows = D.owners.filter(o => (w === '' || (w === 'yes' ? o.watched : !o.watched)) && hit(o.name, o.nid, o.city, o.id));
     $('ownerStats').innerHTML = stats([
       [D.owners.length, 'ملفات معروضة', 'i-owner'],
-      [D.owners.filter(o => o.watched).length, 'منها تحت المراقبة', 'i-leak', true],
-      [D.owners.filter(o => o.risk >= 85).length, 'خطورة عالية', 'i-ai', true],
-      [D.totals.watchedOwners, 'إجمالي قائمة المراقبة', 'i-usermgr']
+      [D.owners.filter(o => o.watched).length, 'منها مدرج للمراجعة', 'i-leak', true],
+      [D.owners.filter(o => !o.watched).length, 'ملفات غير مدرجة للمراجعة', 'i-ai'],
+      [D.owners.reduce((n,o)=>n+o.tx,0), 'ارتباطات أطراف بالمعاملات', 'i-usermgr']
     ]);
     $('ownerList').innerHTML = meta(rows.length, 'مالك') + table(
-      ['المالك','رقم الهوية','المدينة','القطع','المعاملات','الخطورة','الحالة'],
+      ['المالك','رقم الهوية','المدينة','القطع','المعاملات','إدراج للمراجعة','الحالة'],
       rows.map(o => `<tr data-open="owner" data-id="${esc(o.id)}">
         <td><div class="who"><span class="av">${esc(o.name.trim()[0])}</span><b>${esc(o.name)}</b></div></td>
         <td>${esc(o.nid)}</td><td>${esc(o.city)}</td><td>${o.parcels}</td><td>${o.tx}</td>
-        <td>${o.risk}% ${riskPill(o.risk)}</td><td>${o.watched ? '<span class="pill warn">تحت المراقبة</span>' : '<span class="pill ok">اعتيادي</span>'}</td></tr>`).join(''));
+        <td>${o.watched ? "مرتبط" : "—"}</td><td>${o.watched ? '<span class="pill warn">مدرج للمراجعة</span>' : '<span class="pill ok">غير محدد للمراجعة</span>'}</td></tr>`).join(''));
   }
 
   function renderTx() {
@@ -128,9 +128,9 @@
     const rows = D.transactions.filter(t => (!ty || t.type === ty) && (!st || t.status === st) && hit(t.id, t.gov, t.seller, t.buyer, t.parcel, t.type));
     $('txStats').innerHTML = stats([
       [D.transactions.length, 'في سجل المراجعة', 'i-tx'],
-      [D.transactions.filter(t => t.status === 'suspicious').length, 'مشبوهة', 'i-leak', true],
+      [D.transactions.filter(t => t.status === 'suspicious').length, 'محددة للمراجعة', 'i-leak', true],
       [D.transactions.filter(t => t.status === 'review').length, 'قيد التدقيق', 'i-audit'],
-      [D.totals.sales, 'إجمالي البيع في النظام', 'i-land']
+      [D.transactions.filter(t=>t.type==='بيع').length, 'معاملات البيع المعروضة', 'i-land']
     ]);
     $('txList').innerHTML = meta(rows.length, 'معاملة') + table(
       ['المعاملة','النوع','المحافظة','البائع','المشتري','المبلغ','الحالة'],
@@ -144,12 +144,12 @@
     const rows = D.leaks.filter(l => (!st || l.status === st) && hit(l.id, l.title, l.gov, l.loc, l.owner));
     $('leakStats').innerHTML = stats([
       [D.leaks.length, 'قضايا مسجّلة', 'i-leak', true],
-      [D.leaks.filter(l => l.status === 'investigation').length, 'قيد التحقيق', 'i-invest'],
-      [D.leaks.filter(l => l.status === 'prosecution' || l.status === 'court').length, 'أمام القضاء أو النيابة', 'i-audit'],
-      [D.leaks.filter(l => l.status === 'closed' || l.status === 'ruled').length, 'محكومة أو مغلقة', 'i-tx']
+      [D.leaks.filter(l => l.status === 'investigation').length, 'قيد المراجعة', 'i-invest'],
+      [D.leaks.filter(l => l.status === 'prosecution' || l.status === 'court').length, 'محالة لمراجعة مختصة', 'i-audit'],
+      [D.leaks.filter(l => l.status === 'closed' || l.status === 'ruled').length, 'مكتملة أو مغلقة', 'i-tx']
     ]);
     $('leakList').innerHTML = meta(rows.length, 'قضية') + table(
-      ['القضية','الوصف','الموقع','المساحة','الحالة القانونية','التاريخ'],
+      ['القضية','الوصف','الموقع','المساحة','حالة المتابعة','التاريخ'],
       rows.map(l => `<tr data-open="leak" data-id="${esc(l.id)}">
         <td><b>${esc(l.id)}</b></td><td>${esc(l.title)}</td><td>${esc(l.gov)} · ${esc(l.loc)}</td>
         <td>${l.area} دونم</td><td>${pill(LEAK, l.status)}</td><td>${esc(l.date)}</td></tr>`).join(''));
@@ -163,40 +163,40 @@
     if (type === 'leaks') {
       rows = D.leaks.filter(l => (!gov || l.gov === gov) && inPeriod(l.iso) && hit(l.title, l.gov, l.owner, l.id));
       heads = ['القضية','العنوان','المحافظة','المساحة','الحالة','التاريخ'];
-      title = 'قضايا التسريب';
+      title = 'الحالات المحددة للمراجعة';
       reportRows = rows.map(l => [l.id, l.title, l.gov, l.area + ' دونم', LEAK[l.status][0], l.date]);
     } else if (type === 'watch') {
       rows = D.owners.filter(o => o.watched && (!gov || o.city === gov) && hit(o.name, o.city, o.nid));
-      heads = ['المالك','المدينة','القطع','المعاملات','الخطورة'];
-      title = 'المالكون تحت المراقبة';
-      reportRows = rows.map(o => [o.name, o.city, o.parcels, o.tx, o.risk + '%']);
+      heads = ['المالك','المدينة','القطع','المعاملات','إدراج للمراجعة'];
+      title = 'الأطراف مدرجة للمراجعة';
+      reportRows = rows.map(o => [o.name, o.city, o.parcels, o.tx, o.watched ? 'مرتبط' : '—']);
     } else {
       rows = D.transactions.filter(t => (!gov || t.gov === gov) && (type === 'sales' || t.status === 'suspicious') && inPeriod(t.iso) && hit(t.id, t.seller, t.buyer, t.gov));
       heads = ['المعاملة','النوع','المحافظة','الأطراف','المبلغ','التاريخ','الحالة'];
-      title = type === 'sus' ? 'الحالات المشبوهة' : 'عمليات البيع والتحويل';
+      title = type === 'sus' ? 'المعاملات المحددة للمراجعة' : 'المعاملات الكلية';
       reportRows = rows.map(t => [t.id, t.type, t.gov, t.seller + ' ← ' + t.buyer, money(t.amount), t.date, TX[t.status][0]]);
     }
     reportHead = heads;
     reportTitle = `${title} · ${periodLabel}${gov ? ' · ' + gov : ' · كل المحافظات'}`;
     const body = rows.map((r, i) => `<tr><td>${reportRows[i].map(esc).join('</td><td>')}</td></tr>`).join('');
-    const note = type === 'watch' ? '<div class="meta">قائمة المراقبة حالة حالية، لذلك فلتر الفترة لا يغيّرها.</div>' : '';
+    const note = type === 'watch' ? '<div class="meta">قائمة المراجعة حالة حالية، لذلك فلتر الفترة لا يغيّرها.</div>' : '';
     $('repOut').innerHTML = `<div class="box" style="margin:0"><div class="th"><h3>${esc(reportTitle)}</h3><span>${rows.length} صف · ${esc(typeLabel)}</span></div>${note}${table(heads, body)}</div>`;
   }
 
   function widgetHtml(id) {
     if (id === 'kpis') {
       return `<div class="stats">${stats([
-        [D.totals.sales, 'عمليات البيع', 'i-land'],
-        [D.totals.suspicious, 'حالات مشبوهة', 'i-leak', true],
-        [D.totals.leaks, 'عمليات تسريب', 'i-tx'],
-        [D.totals.watchedOwners, 'تحت المراقبة', 'i-owner', true]
+        [D.totals.sales, 'المعاملات الكلية', 'i-land'],
+        [D.totals.suspicious, 'معاملات محددة للمراجعة', 'i-leak', true],
+        [D.totals.leaks, 'ملفات مراجعة', 'i-tx'],
+        [D.totals.watchedOwners, 'مدرج للمراجعة', 'i-owner', true]
       ])}</div>`;
     }
     if (id === 'dist') {
       const tot = D.suspicious + D.normal, a = Math.round(D.normal / tot * 100), b = 100 - a;
-      return `<div class="mini-row"><span>عادية</span><div class="track"><div style="width:${a}%"></div></div><b>${D.normal}</b></div>
-        <div class="mini-row"><span>مشبوهة</span><div class="track"><div style="width:${b}%;background:var(--susp)"></div></div><b>${D.suspicious}</b></div>
-        <p class="meta" style="margin-top:8px">${a}% من المعاملات ظاهرة كعمليات عادية.</p>`;
+      return `<div class="mini-row"><span>غير محددة للمراجعة</span><div class="track"><div style="width:${a}%"></div></div><b>${D.normal}</b></div>
+        <div class="mini-row"><span>محددة للمراجعة</span><div class="track"><div style="width:${b}%;background:var(--susp)"></div></div><b>${D.suspicious}</b></div>
+        <p class="meta" style="margin-top:8px">${a}% من المعاملات ظاهرة كعمليات غير محددة للمراجعة.</p>`;
     }
     if (id === 'govs') {
       const max = D.govs[0][1];
@@ -207,10 +207,10 @@
       return `<div class="mbars">${D.months.map((m, i) => `<div class="col"><div class="cols">
         <i style="height:${Math.round(D.sales[i] / ymax * 100)}%"></i>
         <i class="s" style="height:${Math.round(D.sus[i] / ymax * 100)}%"></i></div><em>${esc(m)}</em></div>`).join('')}</div>
-        <div class="chart-legend" style="margin-top:8px"><span><i style="background:var(--sales)"></i>بيع</span><span><i style="background:var(--susp)"></i>اشتباه</span></div>`;
+        <div class="chart-legend" style="margin-top:8px"><span><i style="background:var(--sales)"></i>المعاملات</span><span><i style="background:var(--susp)"></i>مراجعة</span></div>`;
     }
     if (id === 'alerts') {
-      return D.aiAlerts.slice(0, 3).map(a => `<div class="doc"><div><b>${esc(a.title)}</b><div class="meta" style="margin:2px 0 0">${esc(a.place)} · ${a.score}%</div></div>${riskPill(a.score)}</div>`).join('');
+      return D.aiAlerts.slice(0, 3).map(a => `<div class="doc"><div><b>${esc(a.title)}</b><div class="meta" style="margin:2px 0 0">${esc(a.place)} · ${a.score}/100</div></div>${riskPill(a.score)}</div>`).join('');
     }
     const counts = {};
     D.leaks.forEach(l => { counts[l.status] = (counts[l.status] || 0) + 1; });
@@ -286,20 +286,20 @@
   function renderModels() {
     const rows = D.models.filter(m => hit(m.name, m.ver, m.desc));
     const active = D.models.filter(m => m.status === 'active');
-    const avg = active.length ? (active.reduce((s, m) => s + m.acc, 0) / active.length).toFixed(1) : '—';
+    const avg = '—';
     $('modelStats').innerHTML = stats([
-      [active.length, 'نماذج نشطة', 'i-model'],
-      [avg + (avg === '—' ? '' : '%'), 'متوسط دقة النشط', 'i-ai'],
-      [D.models.filter(m => m.status === 'beta').length, 'نسخ تجريبية', 'i-audit'],
+      [active.length, 'نماذج مفعّلة للعرض', 'i-model'],
+      [avg + (avg === '—' ? '' : '%'), 'نتائج التقييم (غير متاحة)' , 'i-ai'],
+      [D.models.filter(m => m.status === 'beta').length, 'نماذج مقترحة', 'i-audit'],
       [D.models.filter(m => m.status === 'off').length, 'متوقفة', 'i-set']
     ]);
     $('modelList').innerHTML = `<div class="cards">${rows.map(m => `
       <article class="cardx" data-open="model" data-id="${esc(m.id)}">
         <div class="top"><h4>${esc(m.name)}</h4>${pill(MODEL, m.status)}</div>
-        <p>${esc(m.ver)} · دقة ${m.acc}% · ${esc(m.samples)}<br>${esc(m.desc)}</p>
-        <div class="bar ${m.busy ? 'busy' : ''}"><span style="width:${m.acc}%"></span></div>
+        <p>${esc(m.ver)} · التقييم: لم يبدأ · ${esc(m.samples)}<br>${esc(m.desc)}</p>
+        <div class="bar ${m.busy ? 'busy' : ''}"><span style="width:0%"></span></div>
         <div class="acts">
-          <button type="button" class="btn sm" data-act="retrain" data-id="${esc(m.id)}" ${m.busy ? 'disabled' : ''}>${m.busy ? 'يعيد التدريب…' : 'إعادة تدريب'}</button>
+          <button type="button" class="btn sm" data-act="retrain" data-id="${esc(m.id)}" ${m.busy ? 'disabled' : ''}>${m.busy ? 'يعيد التدريب…' : 'التدريب لاحقاً'}</button>
           <button type="button" class="btn ghost sm" data-act="model-on" data-id="${esc(m.id)}">${m.status === 'active' ? 'إيقاف' : 'تفعيل'}</button>
         </div>
       </article>`).join('') || '<div class="empty"><b>لا توجد نماذج مطابقة</b></div>'}</div>`;
@@ -338,14 +338,38 @@
   function ownerByName(name) { return D.owners.find(o => o.name === name); }
   function parcelOf(id) { return D.parcels.find(p => p.id === id); }
 
+  // Illustrative dimensions inferred from the existing demo note, not model attribution.
+  function anomalyDetails(t) {
+    const note = t.note || '';
+    const review = t.status === 'suspicious' || t.status === 'review';
+    const dims = [
+      ['المالي', /السعر أقل|الفرق عن التقدير/],
+      ['الزمني', /خلال|بأيام|بثلاثة أيام/],
+      ['الجغرافي', /مجاورة/],
+      ['المرتبط بالملكية', /تغيّرت الملكية/],
+      ['السلوكي', /تكررت أطراف|أكثر من عقد|شبكة|رابع معاملة/],
+      ['الإداري', /لا تطابق|بانتظار مطابقة/]
+    ];
+    const inv = D.investigations.find(i => i.tx === t.id && Number.isFinite(i.score));
+    const alert = inv && D.aiAlerts.find(a => a.inv === inv.id && Number.isFinite(a.score));
+    const score = alert ? alert.score : null;
+    return `<div class="h-sec">درجة الشذوذ وأولوية المراجعة</div>
+      <div class="doc"><span>${score == null ? 'درجة الشذوذ غير محسوبة' : 'درجة التنبيه المرتبط (توضيحية)'}</span><b>${score == null ? '—' : esc(score) + '/100'}</b></div>
+      ${score == null ? '' : `<div class="doc"><span>أولوية التنبيه المرتبط (توضيحية)</span>${riskPill(score)}</div>`}
+      <div class="h-sec">أبعاد الشذوذ الستة</div>
+      <p class="meta">تصنيف توضيحي لسبب المراجعة المكتوب، وليس ناتج تحليل نموذج مدرّب.</p>
+      <div class="docs">${dims.map(([label, pattern]) => `<div class="doc"><span>${esc(label)}</span><span class="pill ${review && pattern.test(note) ? 'warn' : 'info'}">${review && pattern.test(note) ? 'مرتبط بالملاحظة' : 'غير مقيّم'}</span></div>`).join('')}</div>
+      <p class="meta">عدم تقييم بُعد لا يعني سلامة المعاملة. القرار النهائي للمراجعة البشرية المختصة.</p>`;
+  }
+
   function draw(kind, id) {
     const body = $('dBody');
     let title = '', html = '';
     if (kind === 'invest') {
       const i = D.investigations.find(x => x.id === id); if (!i) return;
       title = i.id;
-      const col = i.score >= 85 ? '#d9553a' : i.score >= 70 ? '#e0a43a' : 'var(--accent)';
-      html = `<div class="head-score"><div class="score" style="--p:${i.score};--c:${col}"><span>${i.score}%</span></div><div><b>${esc(i.title)}</b><div class="meta" style="margin:4px 0 0">${esc(i.gov)} · ${pill(INVEST, i.status)}</div></div></div>
+      const col = i.score >= 90 ? '#b92e2e' : i.score >= 80 ? '#d9553a' : i.score >= 70 ? '#e0a43a' : 'var(--accent)';
+      html = `<div class="head-score"><div class="score" style="--p:${i.score ?? 0};--c:${col}"><span>${i.score == null ? "—" : i.score + "/100"}</span></div><div><b>${esc(i.title)}</b><div class="meta" style="margin:4px 0 0">${esc(i.gov)} · ${pill(INVEST, i.status)}</div></div></div>
         <div class="kv"><span>فُتح في</span><b>${esc(i.opened)}</b><span>المعاملة</span><b><button type="button" class="jump" data-act="jump" data-kind="tx" data-id="${esc(i.tx)}">${esc(i.tx)}</button></b></div>
         <div class="h-sec">الأطراف</div><div class="chips">${i.parties.map(p => {
           const o = ownerByName(p);
@@ -363,7 +387,7 @@
       const p = parcelOf(id); if (!p) return;
       const owner = ownerByName(p.owner);
       title = p.id;
-      html = `<div class="kv"><span>الموقع</span><b>${esc(p.gov)} · ${esc(p.loc)}</b><span>الحوض</span><b>${esc(p.basin)} · ${esc(p.plot)}</b><span>المساحة</span><b>${p.area} دونم</b><span>الاستعمال</span><b>${esc(p.use)}</b><span>المالك</span><b>${owner ? `<button type="button" class="jump" data-act="jump" data-kind="owner" data-id="${esc(owner.id)}">${esc(p.owner)}</button>` : esc(p.owner)}</b><span>المراقبة</span><b>${p.watched ? 'تحت المراقبة' : 'لا'}</b></div>
+      html = `<div class="kv"><span>الموقع</span><b>${esc(p.gov)} · ${esc(p.loc)}</b><span>الحوض</span><b>${esc(p.basin)} · ${esc(p.plot)}</b><span>المساحة</span><b>${p.area} دونم</b><span>الاستعمال</span><b>${esc(p.use)}</b><span>المالك</span><b>${owner ? `<button type="button" class="jump" data-act="jump" data-kind="owner" data-id="${esc(owner.id)}">${esc(p.owner)}</button>` : esc(p.owner)}</b><span>قائمة المراجعة</span><b>${p.watched ? 'مدرج للمراجعة' : 'لا'}</b></div>
         <div class="h-sec">تاريخ الملكية</div><div class="tl">${p.history.map(h => `<div class="ev">${esc(h.owner)} — ${esc(h.note)}<small>${esc(h.date)}</small></div>`).join('')}</div>
         <div class="h-sec">معاملات القطعة</div>${txLinks(D.transactions.filter(t => t.parcel === p.id))}`;
     } else if (kind === 'owner') {
@@ -371,8 +395,8 @@
       title = o.name;
       const pcs = D.parcels.filter(p => p.owner === o.name);
       const txs = D.transactions.filter(t => t.buyer === o.name || t.seller === o.name);
-      html = `<div class="kv"><span>الهوية</span><b>${esc(o.nid)}</b><span>المدينة</span><b>${esc(o.city)}</b><span>الهاتف</span><b>${esc(o.phone)}</b><span>الخطورة</span><b>${o.risk}% ${riskPill(o.risk)}</b><span>الحالة</span><b>${o.watched ? 'تحت المراقبة' : 'اعتيادي'}</b></div>
-        <div class="acts"><button type="button" class="btn sm ${o.watched ? 'soft' : ''}" data-act="watch" data-id="${esc(o.id)}">${o.watched ? 'رفع المراقبة' : 'وضع تحت المراقبة'}</button></div>
+      html = `<div class="kv"><span>الهوية</span><b>${esc(o.nid)}</b><span>المدينة</span><b>${esc(o.city)}</b><span>الهاتف</span><b>${esc(o.phone)}</b><span>إدراج للمراجعة</span><b>${o.watched ? "مرتبط" : "—"}</b><span>الحالة</span><b>${o.watched ? 'مدرج للمراجعة' : 'غير محدد للمراجعة'}</b></div>
+        <div class="acts"><button type="button" class="btn sm ${o.watched ? 'soft' : ''}" data-act="watch" data-id="${esc(o.id)}">${o.watched ? 'إزالة من قائمة المراجعة' : 'إضافة لقائمة المراجعة'}</button></div>
         <div class="h-sec">القطع</div><div class="chips">${pcs.length ? pcs.map(p => `<button type="button" class="chip jump" data-act="jump" data-kind="parcel" data-id="${esc(p.id)}">${esc(p.id)} · ${esc(p.loc)}</button>`).join('') : '<span class="meta">لا قطع مرتبطة بالاسم في سجل المراجعة.</span>'}</div>
         <div class="h-sec">المعاملات</div>${txLinks(txs)}`;
     } else if (kind === 'tx') {
@@ -380,7 +404,9 @@
       title = t.id;
       const p = parcelOf(t.parcel);
       html = `<div class="kv"><span>النوع</span><b>${esc(t.type)}</b><span>التاريخ</span><b>${esc(t.date)}</b><span>المحافظة</span><b>${esc(t.gov)}</b><span>المبلغ</span><b>${money(t.amount)}</b><span>الحالة</span><b>${pill(TX, t.status)}</b><span>القطعة</span><b>${p ? `<button type="button" class="jump" data-act="jump" data-kind="parcel" data-id="${esc(p.id)}">${esc(t.parcel)}</button>` : esc(t.parcel)}</b><span>البائع</span><b>${party(t.seller)}</b><span>المشتري</span><b>${party(t.buyer)}</b></div>
+        <div class="h-sec">ملاحظة المعاملة</div>
         <p style="margin-top:10px;line-height:1.7">${esc(t.note)}</p>
+        ${anomalyDetails(t)}
         <div class="acts"><button type="button" class="btn sm" data-act="tx-inv" data-id="${esc(t.id)}">فتح تحقيق</button></div>`;
     } else if (kind === 'leak') {
       const l = D.leaks.find(x => x.id === id); if (!l) return;
@@ -407,16 +433,16 @@
       const s = D.sources.find(x => x.id === id); if (!s) return;
       title = s.name;
       html = `<div class="kv"><span>النوع</span><b>${esc(s.type)}</b><span>الحالة</span><b>${pill(SRC, s.status)}</b><span>آخر مزامنة</span><b>${esc(s.synced)}</b><span>الحجم</span><b>${esc(s.records)}</b></div>
-        <p style="line-height:1.8;margin-top:8px">المزامنة من هذه الشاشة تحديث تجريبي لحالة الربط. الربط الحقيقي يتم من الخادم لاحقاً.</p>
-        <div class="acts"><button type="button" class="btn sm" data-act="sync" data-id="${esc(s.id)}" ${s.busy ? 'disabled' : ''}>مزامنة الآن</button></div>`;
+        <p style="line-height:1.8;margin-top:8px">المزامنة من هذه الشاشة محاكاة فقط؛ الربط الحقيقي يتطلب تصريحاً وخادماً وواجهة بيانات.</p>
+        <div class="acts"><button type="button" class="btn sm" data-act="sync" data-id="${esc(s.id)}" ${s.busy ? 'disabled' : ''}>محاكاة المزامنة</button></div>`;
     } else if (kind === 'model') {
       const m = D.models.find(x => x.id === id); if (!m) return;
       title = m.name;
-      html = `<div class="kv"><span>النسخة</span><b>${esc(m.ver)}</b><span>الدقة</span><b>${m.acc}%</b><span>الحالة</span><b>${pill(MODEL, m.status)}</b><span>آخر تدريب</span><b>${esc(m.trained)}</b><span>العينة</span><b>${esc(m.samples)}</b></div>
+      html = `<div class="kv"><span>النسخة</span><b>${esc(m.ver)}</b><span>نتائج التقييم</span><b>غير متاح</b><span>الحالة</span><b>${pill(MODEL, m.status)}</b><span>آخر تدريب</span><b>${esc(m.trained)}</b><span>العينة</span><b>${esc(m.samples)}</b></div>
         <p style="line-height:1.8;margin-top:8px">${esc(m.desc)}</p>
-        <div class="bar ${m.busy ? 'busy' : ''}"><span style="width:${m.acc}%"></span></div>
+        <div class="bar ${m.busy ? 'busy' : ''}"><span style="width:0%"></span></div>
         <div class="acts">
-          <button type="button" class="btn sm" data-act="retrain" data-id="${esc(m.id)}" ${m.busy ? 'disabled' : ''}>إعادة تدريب</button>
+          <button type="button" class="btn sm" data-act="retrain" data-id="${esc(m.id)}" ${m.busy ? 'disabled' : ''}>التدريب لاحقاً</button>
           <button type="button" class="btn ghost sm" data-act="model-on" data-id="${esc(m.id)}">${m.status === 'active' ? 'إيقاف' : 'تفعيل'}</button>
         </div>`;
     } else return;
@@ -488,7 +514,7 @@
       inv = {
         id: 'INV-' + (520 + D.investigations.length),
         title: 'تحقيق معاملة ' + id,
-        gov: tx.gov, score: tx.status === 'suspicious' ? 82 : 58, status: 'open', opened: 'اليوم', tx: id,
+        gov: tx.gov, score: null, status: 'open', opened: 'اليوم', tx: id,
         parties: [tx.seller, tx.buyer],
         docs: [{name:'عقد المعاملة', ok:true}, {name:'سند الملكية', ok:false}],
         timeline: [{t:'الآن', e:'فُتح التحقيق يدوياً من سجل المعاملات'}]
@@ -503,8 +529,10 @@
   function toggleWatch(id) {
     const o = D.owners.find(x => x.id === id);
     o.watched = !o.watched;
-    log(o.watched ? 'وضع تحت المراقبة' : 'رفع المراقبة', o.name);
-    toast(o.watched ? 'أُضيف ' + o.name + ' إلى المراقبة' : 'رُفعت المراقبة عن ' + o.name);
+    D.totals.watchedOwners = D.owners.filter(x=>x.watched).length;
+    const watchKpi = document.querySelector('[data-k="watch"]'); if(watchKpi) watchKpi.textContent = D.totals.watchedOwners;
+    log(o.watched ? 'إضافة لقائمة المراجعة' : 'إزالة من قائمة المراجعة', o.name);
+    toast(o.watched ? 'أُضيف ' + o.name + ' إلى قائمة المراجعة' : 'أُزيل من قائمة المراجعة: ' + o.name);
     renderOwners();
     draw('owner', id);
   }
@@ -538,7 +566,7 @@
     if (l.status === v) return toast('الحالة كما هي');
     l.status = v;
     l.legal = 'حُدّثت الحالة إلى «' + LEAK[v][0] + '» من شاشة القضايا.';
-    log('تحديث قضية تسريب', id);
+    log('تحديث ملف مراجعة', id);
     toast('تم تحديث ' + id);
     renderLeaks();
     draw('leak', id);
@@ -552,33 +580,20 @@
     setTimeout(() => {
       s.busy = false;
       if (s.status === 'bad') {
-        toast('تعذّر الاتصال بـ ' + s.name);
+        toast('محاكاة تعذّر الربط بـ ' + s.name);
         log('فشل مزامنة', s.name);
       } else {
         s.status = 'ok';
         s.synced = 'الآن';
-        toast('تمت مزامنة ' + s.name);
-        log('مزامنة مصدر', s.name);
+        toast('محاكاة مزامنة ' + s.name);
+        log('محاكاة مزامنة مصدر', s.name);
       }
       renderSources();
       redraw();
     }, 1100);
   }
   function retrain(id) {
-    const m = D.models.find(x => x.id === id);
-    if (m.busy) return;
-    m.busy = true;
-    renderModels();
-    redraw();
-    setTimeout(() => {
-      m.busy = false;
-      m.acc = Math.min(99.9, Math.round((m.acc + 0.4) * 10) / 10);
-      m.trained = 'الآن';
-      log('إعادة تدريب', m.name);
-      toast('اكتمل تدريب ' + m.name + ' · الدقة ' + m.acc + '%');
-      renderModels();
-      redraw();
-    }, 1500);
+    toast('التدريب الفعلي مؤجل لمرحلة التنفيذ؛ لا توجد نتائج تقييم بعد.');
   }
   function activateModel(id) {
     const m = D.models.find(x => x.id === id);
@@ -628,7 +643,7 @@
   function exportCsv() {
     renderReports();
     if (!reportRows.length) return toast('لا توجد صفوف لتصديرها');
-    const lines = [reportHead, ...reportRows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const lines = [["نموذج تصميمي — بيانات توضيحية فقط"], reportHead, ...reportRows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines], {type:'text/csv;charset=utf-8'}));
     a.download = 'ardi-report.csv';
@@ -646,7 +661,7 @@
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(reportTitle)}</title>
       <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
       <style>body{font-family:Tajawal,Tahoma,sans-serif;color:#1c3b31;padding:28px}h1{font-size:22px;margin:0 0 6px}p{color:#6e7d70;margin:0 0 16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #e2e8d8;padding:8px 10px;text-align:right;font-size:13px}th{background:#eef2e6}</style>
-      </head><body><h1>أرضي · ${esc(reportTitle)}</h1><p>تقرير للجهات المختصة · ${reportRows.length} صف. من نافذة الطباعة اختر «حفظ كـ PDF».</p><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`);
+      </head><body><h1>أرضي · ${esc(reportTitle)}</h1><p>نموذج تصميمي — بيانات توضيحية فقط · ${reportRows.length} صف. من نافذة الطباعة اختر «حفظ كـ PDF».</p><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`);
     w.document.close();
     w.focus();
     setTimeout(() => w.print(), 350);
@@ -667,7 +682,7 @@
   }
   function currentSettings() {
     return {
-      name: $('setName').value.trim() || 'نظام تحليل الأراضي',
+      name: $('setName').value.trim() || 'نظام مراقبة معاملات الأراضي',
       timeout: Math.min(240, Math.max(15, +$('setTimeout').value || 45)),
       lock: Math.min(10, Math.max(3, +$('setLock').value || 5)),
       twofa: $('set2fa').checked,
