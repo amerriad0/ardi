@@ -12,7 +12,7 @@ D.suspicious = D.transactions.filter(t => t.status === 'suspicious').length;
 D.normal = D.transactions.length - D.suspicious;
 D.totals.leaks = D.leaks.length;
 D.totals.watchedOwners = D.owners.filter(o => o.watched).length;
-const KPI = {sales: D.totals.sales, sus: D.suspicious, leak: D.totals.leaks, watch: D.totals.watchedOwners};
+const KPI = {sales: D.totals.sales, sus: D.suspicious, leak: D.totals.leaks, watch: D.totals.watchedOwners, users: D.users.length};
 document.querySelectorAll('[data-k]').forEach(el => { el.dataset.n = KPI[el.dataset.k]; });
 const aiBadge = document.querySelector('.badge.ai');
 if (aiBadge) aiBadge.textContent = D.aiAlerts.length;
@@ -41,10 +41,10 @@ $('q').addEventListener('input', e => {
 
 /* ===== الدونات ===== */
 const donut = $('donut'), C = 2 * Math.PI * 33, tot = D.suspicious + D.normal;
-$('mid').innerHTML = `${Math.round(D.normal / tot * 100)}%<small>عادية</small>`;
-$('legend').innerHTML = `<div><i style="background:var(--accent2)"></i>عمليات مشبوهة (${D.suspicious})</div><div><i style="background:var(--accent)"></i>عمليات عادية (${D.normal})</div>`;
+$('mid').innerHTML = `${Math.round(D.normal / tot * 100)}%<small>غير محددة</small>`;
+$('legend').innerHTML = `<div><i style="background:var(--accent2)"></i>معاملات محددة للمراجعة (${D.suspicious})</div><div><i style="background:var(--accent)"></i>عمليات غير محددة للمراجعة (${D.normal})</div>`;
 let off = 0;
-[[D.normal, 'var(--accent)', 'عادية'], [D.suspicious, 'var(--accent2)', 'مشبوهة']].forEach(([v, c, l]) => {
+[[D.normal, 'var(--accent)', 'غير محددة للمراجعة'], [D.suspicious, 'var(--accent2)', 'محددة للمراجعة']].forEach(([v, c, l]) => {
   const len = v / tot * C, ci = document.createElementNS(SVGNS, 'circle');
   ['cx', 'cy'].forEach(a => ci.setAttribute(a, 50)); ci.setAttribute('r', 33);
   ci.style.stroke = c; ci.style.strokeDasharray = `0 ${C}`; ci.style.strokeDashoffset = -off;
@@ -73,7 +73,7 @@ $('chart').insertAdjacentHTML('afterbegin', `
 <path class="draw" d="${smooth(D.sus)}" fill="none" stroke="var(--susp)" stroke-width="3.5" stroke-linecap="round"/>
 <circle cx="${X(iS)}" cy="${Y(D.sales[iS])}" r="6" fill="var(--sales)" stroke="#fff" stroke-width="2"/>
 <circle cx="${X(iU)}" cy="${Y(D.sus[iU])}" r="6" fill="var(--susp)" stroke="#fff" stroke-width="2"/>
-${tag(iS, D.sales[iS], 'أعلى مبيعات', '#3d6421')}${tag(iU, D.sus[iU], 'أعلى اشتباه', '#d9773f')}
+${tag(iS, D.sales[iS], 'أعلى نشاط', '#3d6421')}${tag(iU, D.sus[iU], 'أعلى مراجعة', '#d9773f')}
 <line id="cur" y1="${pt}" y2="${H - pb}" stroke="var(--accent)" stroke-dasharray="3 4" opacity="0"/>
 <rect id="hit" width="${W}" height="${H}" fill="transparent"/></svg>`);
 const svg = document.querySelector('#chart svg'), tip = $('tip'), cur = $('cur');
@@ -82,18 +82,18 @@ $('hit').addEventListener('mousemove', e => {
   let i = Math.round((sx - pl) / ((W - pl - pr) / (n - 1))); i = Math.max(0, Math.min(n - 1, i));
   cur.setAttribute('x1', X(i)); cur.setAttribute('x2', X(i)); cur.style.opacity = 1;
   tip.style.opacity = 1; tip.style.left = (X(i) / W * r.width) + 'px'; tip.style.top = (Y(Math.max(D.sales[i], D.sus[i])) / H * r.height) + 'px';
-  tip.innerHTML = `<b>${D.months[i]}</b><br>البيع: ${D.sales[i]}<br>مشبوهة: ${D.sus[i]}`;
+  tip.innerHTML = `<b>${D.months[i]}</b><br>المعاملات: ${D.sales[i]}<br>محددة للمراجعة: ${D.sus[i]}`;
 });
 $('hit').addEventListener('mouseleave', () => { tip.style.opacity = 0; cur.style.opacity = 0; });
 
 /* ===== تنبيهات AI ===== */
-const lv = {high: 'عالية', mid: 'متوسطة', low: 'منخفضة'};
+const lv = {critical: 'حرجة', high: 'عالية', mid: 'متوسطة', low: 'منخفضة'};
 function renderAlerts(q) {
   const list = D.aiAlerts.filter(a => !q || (a.title + a.place).includes(q));
   $('alerts').innerHTML = list.length ? list.map(a => `
 <div class="alert ${a.level}">
-  <div class="score" style="--p:${a.score}"><span>${a.score}%</span></div>
-  <div><h4>${a.title}</h4><p>📍 ${a.place} · خطورة ${lv[a.level]} · ${a.time}</p></div>
+  <div class="score" style="--p:${a.score}"><span>${a.score}/100</span></div>
+  <div><h4>${a.title}</h4><p>📍 ${a.place} · ${a.dimension} · أولوية مراجعة ${lv[a.level]} · ${a.time}</p></div>
   <button type="button" data-inv="${a.inv}">فتح تحقيق</button>
 </div>`).join('') : '<div class="empty"><b>لا توجد تنبيهات مطابقة</b></div>';
 }
@@ -111,7 +111,7 @@ const PH = {
   parcels: 'ابحث عن قطعة أو مالك...',
   owners: 'ابحث عن مالك...',
   transactions: 'ابحث في المعاملات...',
-  leaks: 'ابحث في قضايا التسريب...',
+  leaks: 'ابحث في الحالات المحددة للمراجعة...',
   reports: 'ابحث داخل التقرير...',
   custom: 'ابحث في المؤشرات...',
   users: 'ابحث عن مستخدم...',
